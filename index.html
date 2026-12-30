@@ -111,6 +111,9 @@ body::before {
   display: none;
 }
 .login-error.show { display: block; }
+.login-hint { font-family: var(--mono); font-size: 10px; color: var(--skip); margin-top: 14px; line-height: 1.6; }
+.login-reset { display: block; margin-top: 10px; background: none; border: none; padding: 0; font-family: var(--mono); font-size: 10px; color: var(--skip); text-decoration: underline; cursor: pointer; }
+.login-reset:hover { color: var(--fail); }
 .login-user-display {
   position: absolute; top: 14px; right: 14px;
   font-family: var(--mono); font-size: 9px; font-weight: 600;
@@ -217,7 +220,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 .section-name input {
   background: transparent; border: none; border-bottom: 1.5px solid rgba(255,255,255,0.3);
   color: var(--paper); font-family: var(--display); font-size: 13px; font-weight: 700;
-  letter-spacing: 0.05em; text-transform: uppercase; outline: none; width: 200px;
+  letter-spacing: 0.05em; text-transform: uppercase; outline: none; width: 100%; max-width: 460px;
   padding: 2px 4px; cursor: text; transition: border-color 0.15s;
 }
 .section-name input:focus { border-color: var(--accent); }
@@ -452,6 +455,31 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 .toast.pass-t { border-color: var(--pass); }
 .toast.fail-t { border-color: var(--fail); }
 
+/* ─── QA FIELDS ─── */
+.qa-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-bottom: 10px; }
+.qa-field { display: flex; flex-direction: column; gap: 3px; }
+.qa-field.full { grid-column: 1 / -1; }
+.qa-field label { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--skip); }
+.qa-field input, .qa-field textarea {
+  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  border: 1.5px solid var(--line); background: white; padding: 6px 10px;
+  outline: none; color: var(--ink); resize: vertical; transition: border-color 0.15s;
+}
+.qa-field input:focus, .qa-field textarea:focus { border-color: var(--accent); }
+.qa-field textarea { min-height: 54px; }
+.bug-badge { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; padding: 2px 6px; border: 1.5px solid var(--fail); color: var(--fail); background: rgba(255,61,90,0.06); text-transform: uppercase; }
+.owner-badge { font-family: var(--mono); font-size: 9px; font-weight: 600; padding: 2px 6px; border: 1.5px solid var(--line); color: var(--skip); }
+@media (max-width: 640px) { .qa-fields { grid-template-columns: 1fr; } }
+
+/* ─── DRAG & DROP ─── */
+.test-row.dragging { opacity: 0.4; }
+.test-row.drop-before { box-shadow: inset 0 3px 0 var(--accent); }
+.test-row.drop-after  { box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* ─── SAVE ERROR ─── */
+.completion-pill.save-error { border-color: var(--fail); color: var(--fail); }
+.completion-pill.save-error .completion-dot { background: var(--fail); }
+
 /* ─── MISC ─── */
 .empty-section { padding: 30px 20px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--skip); letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1px solid var(--line2); }
 .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
@@ -483,7 +511,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 <!-- ─── LOGIN SCREEN ─── -->
 <div id="login-screen">
   <div class="login-box">
-    <div class="login-badge">QA Control Center v2.0</div>
+    <div class="login-badge">QA Control Center v3.0</div>
     <div class="login-title">QA<br><em>Login</em></div>
     <div class="login-field">
       <label class="login-label" for="login-user">Usuario</label>
@@ -493,8 +521,14 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
       <label class="login-label" for="login-pass">Contraseña</label>
       <input type="password" id="login-pass" class="login-input" placeholder="••••••••••" autocomplete="current-password">
     </div>
-    <button class="login-btn" onclick="doLogin()">→ Ingresar</button>
+    <div class="login-field" id="login-pass2-field" style="display:none">
+      <label class="login-label" for="login-pass2">Repetir contraseña</label>
+      <input type="password" id="login-pass2" class="login-input" placeholder="••••••••••" autocomplete="new-password">
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">→ Ingresar</button>
     <div class="login-error" id="login-error">⚠ Credenciales incorrectas. Intenta nuevamente.</div>
+    <div class="login-hint" id="login-hint"></div>
+    <button class="login-reset" id="login-reset" onclick="resetAccess()">¿Olvidaste tu contraseña? Restablecer acceso</button>
   </div>
 </div>
 
@@ -503,7 +537,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 
   <header>
     <div class="header-left">
-      <div class="sys-label">QA Control Center v2.0</div>
+      <div class="sys-label">QA Control Center v3.0</div>
       <h1>Test<br><em>Suite</em></h1>
     </div>
     <div class="header-meta">
@@ -539,7 +573,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 
   <div class="mega-bar-wrap">
     <div class="mega-bar-top">
-      <span class="mega-bar-label">Progreso de ejecución</span>
+      <span class="mega-bar-label">Pruebas aprobadas (sobre el total)</span>
       <span class="mega-bar-pct" id="mb-pct">0%</span>
     </div>
     <div class="mega-bar">
@@ -555,8 +589,11 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
     <button class="tb-btn" onclick="resetAll()">↺ Reset</button>
     <div class="tb-sep"></div>
     <button class="tb-btn" onclick="openReport()">📊 Reporte</button>
-    <button class="tb-btn" onclick="exportJSON()">⬇ JSON</button>
-    <button class="tb-btn" onclick="window.print()">🖨 Print</button>
+    <button class="tb-btn" onclick="exportCSV()" title="Exportar a Excel (CSV)">⬇ Excel</button>
+    <button class="tb-btn" onclick="exportJSON()" title="Respaldo completo, incluye imágenes">⬇ Respaldo</button>
+    <button class="tb-btn" onclick="document.getElementById('import-file').click()" title="Restaurar un respaldo JSON">⬆ Importar</button>
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importJSON(this)">
+    <button class="tb-btn" onclick="window.print()">🖨 Imprimir / PDF</button>
     <div class="tb-sep"></div>
     <div class="completion-pill">
       <div class="completion-dot"></div>
@@ -566,7 +603,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
-    <input type="text" class="search-input" id="search-in" placeholder="Buscar prueba por nombre, descripción o etiqueta…" oninput="filterSearch()">
+    <input type="text" class="search-input" id="search-in" placeholder="Buscar por nombre, descripción, etiqueta, bug o responsable…" oninput="filterSearch()">
   </div>
 
   <div class="filter-bar">
@@ -579,6 +616,7 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
     <button class="filter-chip" onclick="setFilter('none',this)">◌ Sin ejecutar</button>
     <button class="filter-chip" onclick="setFilter('p1',this)">🔴 P1</button>
     <button class="filter-chip" onclick="setFilter('p2',this)">🟡 P2</button>
+    <button class="filter-chip" onclick="setFilter('p3',this)">⚪ P3</button>
   </div>
 
   <div id="sections-root"></div>
@@ -598,6 +636,8 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
     <div class="report-bignum" id="rep-bignums"></div>
     <div style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--skip);margin-bottom:10px;">Resultado por sección</div>
     <div class="report-section-list" id="rep-section-list"></div>
+    <div style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--fail);margin-bottom:10px;">Pruebas fallidas</div>
+    <div class="report-section-list" id="rep-fail-list"></div>
   </div>
 </div>
 
@@ -612,65 +652,118 @@ h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--i
 
 <script>
 // ══════════════════════════════════════════════════════════
-//  AUTH — credenciales encriptadas con SHA-256
+//  ACCESO LOCAL — sin credenciales en el código
 // ══════════════════════════════════════════════════════════
-// Hashes precalculados (SHA-256 hex):
-// Usuario: QA_Eduardo  → hash del string "QA_Eduardo"
-// Password: Bethprof.26 → hash del string "Bethprof.26"
-const AUTH_HASH_USER = '55ed858adaa8afc4887f8d33a17daed6f8cf284fb3cf99ddd6b15353c4f72d24';
-const AUTH_HASH_PASS = '4e70a356135a9bf691a648faacf247d8caed7b33fe462f6d6b514d4f1f428732';
+// La primera vez que se abre la app en un navegador, se crea
+// un usuario y contraseña. Solo se guarda un hash PBKDF2 con
+// sal aleatoria en el localStorage de ESE navegador.
+// Nota: es una barrera de privacidad local, no seguridad de
+// servidor (todo corre en el navegador).
+const AUTH_KEY = 'qa_auth_cfg_v1';
+const SESSION_KEY = 'qa_session_v1';
 
-async function sha256hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+function bufToHex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join(''); }
+function hexToBuf(hex) { return new Uint8Array(hex.match(/.{2}/g).map(h => parseInt(h,16))); }
+
+async function deriveHash(user, pass, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(user + '\u0000' + pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: 150000, hash: 'SHA-256' }, key, 256);
+  return bufToHex(bits);
+}
+
+function getAuthCfg() {
+  try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
+}
+
+function isSetupMode() { return !getAuthCfg(); }
+
+function setupLoginScreen() {
+  const setup = isSetupMode();
+  document.getElementById('login-pass2-field').style.display = setup ? 'block' : 'none';
+  document.getElementById('login-btn').textContent = setup ? '→ Crear acceso' : '→ Ingresar';
+  document.getElementById('login-reset').style.display = setup ? 'none' : 'block';
+  document.getElementById('login-hint').textContent = setup
+    ? 'Primera vez en este navegador: crea tu usuario y contraseña (mínimo 8 caracteres). Se guardan solo aquí, cifrados.'
+    : '';
+  document.getElementById('login-error').classList.remove('show');
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('show');
+}
+
+function enterApp(user) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'block';
+  document.getElementById('hdr-user').textContent = user;
+  const now = new Date();
+  document.getElementById('hdr-date').textContent = now.toLocaleDateString('es-CL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('hdr-build').textContent = 'build-' + now.toISOString().slice(0,10).replace(/-/g,'');
+  load(); render();
 }
 
 async function doLogin() {
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value;
-  const [hu, hp] = await Promise.all([sha256hex(u), sha256hex(p)]);
-  if(hu === AUTH_HASH_USER && hp === AUTH_HASH_PASS) {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app-shell').style.display = 'block';
-    document.getElementById('hdr-user').textContent = u;
-    sessionStorage.setItem('qa_auth', hu);
-    sessionStorage.setItem('qa_session_user', u);
-    load(); render();
-    const now = new Date();
-    document.getElementById('hdr-date').textContent = now.toLocaleDateString('es-CL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-    document.getElementById('hdr-build').textContent = 'build-' + now.toISOString().slice(0,10).replace(/-/g,'');
+  if(!u || !p) { showLoginError('Ingresa usuario y contraseña.'); return; }
+
+  if(isSetupMode()) {
+    const p2 = document.getElementById('login-pass2').value;
+    if(p.length < 8) { showLoginError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    if(p !== p2) { showLoginError('Las contraseñas no coinciden.'); return; }
+    const salt = bufToHex(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await deriveHash(u, p, salt);
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify({ user: u, salt, hash })); }
+    catch { showLoginError('No se pudo guardar el acceso en este navegador.'); return; }
+    sessionStorage.setItem(SESSION_KEY, u);
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-pass2').value = '';
+    enterApp(u);
+    toast('Acceso creado. Bienvenido, ' + u + ' ✔', 'pass-t');
+    return;
+  }
+
+  const cfg = getAuthCfg();
+  const hash = await deriveHash(u, p, cfg.salt);
+  if(u === cfg.user && hash === cfg.hash) {
+    sessionStorage.setItem(SESSION_KEY, u);
+    document.getElementById('login-pass').value = '';
+    enterApp(u);
     toast('Bienvenido, ' + u + ' ✔', 'pass-t');
   } else {
-    document.getElementById('login-error').classList.add('show');
+    showLoginError('Credenciales incorrectas. Intenta nuevamente.');
     document.getElementById('login-pass').value = '';
   }
 }
 
+function resetAccess() {
+  if(!confirm('Esto borra el usuario y contraseña guardados en este navegador (tus pruebas NO se borran). Luego podrás crear un acceso nuevo. ¿Continuar?')) return;
+  localStorage.removeItem(AUTH_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  setupLoginScreen();
+}
+
 function doLogout() {
-  sessionStorage.removeItem('qa_auth');
-  sessionStorage.removeItem('qa_session_user');
+  sessionStorage.removeItem(SESSION_KEY);
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('login-user').value = '';
   document.getElementById('login-pass').value = '';
-  document.getElementById('login-error').classList.remove('show');
+  setupLoginScreen();
 }
 
-// Auto-login si hay sesión activa en la pestaña
-(async function checkSession() {
-  const stored = sessionStorage.getItem('qa_auth');
-  const storedUser = sessionStorage.getItem('qa_session_user');
-  if(stored === AUTH_HASH_USER && storedUser) {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app-shell').style.display = 'block';
-    document.getElementById('hdr-user').textContent = storedUser;
-    const now = new Date();
-    document.getElementById('hdr-date').textContent = now.toLocaleDateString('es-CL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-    document.getElementById('hdr-build').textContent = 'build-' + now.toISOString().slice(0,10).replace(/-/g,'');
-    load(); render();
-  }
-})();
-
+// Sesión activa en la pestaña (se ejecuta al final del script,
+// cuando el estado ya está definido)
+function checkSession() {
+  // limpia claves de la versión anterior
+  sessionStorage.removeItem('qa_auth'); sessionStorage.removeItem('qa_session_user');
+  setupLoginScreen();
+  const cfg = getAuthCfg();
+  const storedUser = sessionStorage.getItem(SESSION_KEY);
+  if(cfg && storedUser && storedUser === cfg.user) enterApp(storedUser);
+}
 // Enter key en login
 document.addEventListener('keydown', e => {
   if(document.getElementById('login-screen').style.display !== 'none') {
@@ -678,7 +771,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if(e.key === 'Escape') closeReport();
+  if(e.key === 'Escape') { closeReport(); closeLightbox(); }
   if(e.key === 'f' || e.key === 'F') document.getElementById('search-in').focus();
 });
 
@@ -736,12 +829,32 @@ function defaultState() {
 }
 
 function sid() { return 'S' + (nextSid++); }
+
+// Completa campos que falten (datos de versiones anteriores o importados)
+function normalizeTest(t) {
+  ['name','desc','notes','steps','expected','actual','owner','bugId','link'].forEach(k => { if(typeof t[k] !== 'string') t[k] = ''; });
+  if(!['none','pass','fail','skip','warn'].includes(t.status)) t.status = 'none';
+  if(!PRIO.includes(t.priority)) t.priority = 'P3';
+  if(!Array.isArray(t.tags)) t.tags = [];
+  if(!Array.isArray(t.images)) t.images = [];
+  t.notesOpen = !!t.notesOpen;
+  t.evidenceOpen = !!t.evidenceOpen;
+}
+
+// Recalcula los contadores de IDs a partir del estado actual
+function syncIds() {
+  state.sections.forEach(s => {
+    const n = parseInt(String(s.id).slice(1)); if(n >= nextSid) nextSid = n+1;
+    s.tests.forEach(t => { const m = parseInt(String(t.id).slice(1)); if(m >= nextTid) nextTid = m+1; });
+  });
+}
 function tid() { return 'T' + (nextTid++); }
 
 function mk(name, desc, tag, prio) {
   return {
     id: tid(), name, desc, status: 'none', priority: prio || 'P3',
     tags: tag ? [tag] : [], notes: '', notesOpen: false,
+    steps: '', expected: '', actual: '', owner: '', bugId: '',
     evidenceOpen: false,
     link: '',
     images: []
@@ -752,8 +865,24 @@ function mk(name, desc, tag, prio) {
 //  PERSISTENCE
 // ══════════════════════════════════════════════════════════
 function save() {
-  localStorage.setItem('qa_suite_v3', JSON.stringify(state));
-  document.getElementById('completion-txt').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL');
+  const pill = document.getElementById('completion-txt');
+  try {
+    localStorage.setItem('qa_suite_v3', JSON.stringify(state));
+    pill.textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL');
+    pill.parentElement.classList.remove('save-error');
+    return true;
+  } catch (err) {
+    pill.textContent = '⚠ NO GUARDADO — almacenamiento lleno';
+    pill.parentElement.classList.add('save-error');
+    toast('⚠ No se pudo guardar: almacenamiento lleno. Exporta un respaldo y elimina imágenes.', 'fail-t');
+    return false;
+  }
+}
+
+// Espacio aproximado usado por la suite (MB)
+function storageUsedMB() {
+  const raw = localStorage.getItem('qa_suite_v3') || '';
+  return (raw.length * 2 / (1024*1024));
 }
 
 function load() {
@@ -761,17 +890,9 @@ function load() {
   if(raw) {
     try {
       state = JSON.parse(raw);
-      state.sections.forEach(s => {
-        const n = parseInt(s.id.slice(1));
-        if(n >= nextSid) nextSid = n+1;
-        s.tests.forEach(t => {
-          const m = parseInt(t.id.slice(1));
-          if(m >= nextTid) nextTid = m+1;
-          if(!t.link) t.link = '';
-          if(!t.images) t.images = [];
-          if(t.evidenceOpen === undefined) t.evidenceOpen = false;
-        });
-      });
+      state.filter = 'all'; state.search = '';
+      state.sections.forEach(s => s.tests.forEach(normalizeTest));
+      syncIds();
     } catch { state = defaultState(); }
   } else {
     state = defaultState();
@@ -852,11 +973,15 @@ function renderSection(sec) {
   const f = state.filter;
 
   const visibleTests = sec.tests.filter(t => {
-    if(q && !t.name.toLowerCase().includes(q) && !t.desc.toLowerCase().includes(q) && !t.tags.join(' ').toLowerCase().includes(q)) return false;
+    if(q) {
+      const hay = [t.name, t.desc, t.tags.join(' '), t.bugId, t.owner].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
     if(f === 'all') return true;
     if(f === 'none') return t.status === 'none';
     if(f === 'p1') return t.priority === 'P1';
     if(f === 'p2') return t.priority === 'P2';
+    if(f === 'p3') return t.priority === 'P3';
     return t.status === f;
   });
 
@@ -906,11 +1031,39 @@ function renderTest(sec, test) {
   row.className = 'test-row status-' + test.status;
   row.dataset.tid = test.id;
 
-  // drag handle
+  // drag handle (solo se arrastra desde el ícono ⠿)
   const dh = document.createElement('div');
   dh.className = 'drag-handle';
   dh.innerHTML = '⠿';
   dh.title = 'Arrastrar para reordenar';
+  dh.draggable = true;
+  dh.addEventListener('dragstart', e => {
+    dragInfo = { sid: sec.id, tid: test.id };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', test.id);
+    try { e.dataTransfer.setDragImage(row, 20, 20); } catch {}
+    row.classList.add('dragging');
+  });
+  dh.addEventListener('dragend', () => {
+    row.classList.remove('dragging');
+    document.querySelectorAll('.drop-before,.drop-after').forEach(el => el.classList.remove('drop-before','drop-after'));
+    dragInfo = null;
+  });
+  row.addEventListener('dragover', e => {
+    if(!dragInfo || dragInfo.tid === test.id) return;
+    e.preventDefault();
+    const r = row.getBoundingClientRect();
+    const after = (e.clientY - r.top) > r.height / 2;
+    row.classList.toggle('drop-after', after);
+    row.classList.toggle('drop-before', !after);
+  });
+  row.addEventListener('dragleave', () => row.classList.remove('drop-before','drop-after'));
+  row.addEventListener('drop', e => {
+    e.preventDefault();
+    if(!dragInfo || dragInfo.tid === test.id) return;
+    const after = row.classList.contains('drop-after');
+    moveTest(dragInfo.sid, dragInfo.tid, sec.id, test.id, after);
+  });
 
   // text
   const textWrap = document.createElement('div');
@@ -945,6 +1098,21 @@ function renderTest(sec, test) {
     });
     tagWrap.appendChild(t);
   });
+
+  if(test.bugId) {
+    const b = document.createElement('span');
+    b.className = 'bug-badge';
+    b.textContent = '🐞 ' + test.bugId;
+    b.title = 'Bug asociado';
+    tagWrap.appendChild(b);
+  }
+  if(test.owner) {
+    const o = document.createElement('span');
+    o.className = 'owner-badge';
+    o.textContent = '👤 ' + test.owner;
+    o.title = 'Responsable';
+    tagWrap.appendChild(o);
+  }
 
   textWrap.appendChild(nameIn);
   textWrap.appendChild(descIn);
@@ -995,7 +1163,7 @@ function renderTest(sec, test) {
   const noteBtn = document.createElement('button');
   noteBtn.className = 'row-action-btn dup';
   noteBtn.textContent = '📝';
-  noteBtn.title = 'Notas / evidencia';
+  noteBtn.title = 'Detalle QA: pasos, esperado/obtenido, bug y notas';
   noteBtn.addEventListener('click', () => {
     test.notesOpen = !test.notesOpen;
     save(); render();
@@ -1030,6 +1198,7 @@ function renderTest(sec, test) {
   delBtn.textContent = '✕';
   delBtn.title = 'Eliminar';
   delBtn.addEventListener('click', () => {
+    if(!confirm('¿Eliminar la prueba "' + test.name + '"?')) return;
     sec.tests = sec.tests.filter(t => t.id !== test.id);
     save(); render();
     toast('Prueba eliminada');
@@ -1051,9 +1220,35 @@ function renderTest(sec, test) {
   if(test.notesOpen) {
     const notesDiv = document.createElement('div');
     notesDiv.className = 'notes-row open';
+
+    const grid = document.createElement('div');
+    grid.className = 'qa-fields';
+    const fields = [
+      { k:'steps',    label:'Pasos para reproducir', type:'ta', full:true, ph:'1. Ir a…\n2. Hacer clic en…\n3. …' },
+      { k:'expected', label:'Resultado esperado',    type:'ta', ph:'Qué debería pasar' },
+      { k:'actual',   label:'Resultado obtenido',    type:'ta', ph:'Qué pasó realmente' },
+      { k:'owner',    label:'Responsable',           type:'in', ph:'Nombre de quien ejecuta' },
+      { k:'bugId',    label:'ID de bug / ticket',    type:'in', ph:'Ej: JIRA-123' },
+    ];
+    fields.forEach(f => {
+      const w = document.createElement('div');
+      w.className = 'qa-field' + (f.full ? ' full' : '');
+      const lab = document.createElement('label');
+      lab.textContent = f.label;
+      const inp = document.createElement(f.type === 'ta' ? 'textarea' : 'input');
+      if(f.type === 'in') inp.type = 'text';
+      inp.placeholder = f.ph;
+      inp.value = test[f.k] || '';
+      const needsRender = (f.k === 'bugId' || f.k === 'owner');
+      inp.addEventListener('change', e => { test[f.k] = e.target.value.trim(); save(); if(needsRender) render(); });
+      w.appendChild(lab); w.appendChild(inp);
+      grid.appendChild(w);
+    });
+    notesDiv.appendChild(grid);
+
     const ta = document.createElement('textarea');
     ta.className = 'notes-ta';
-    ta.placeholder = 'Notas, evidencia, pasos para reproducir, links de bugs…';
+    ta.placeholder = 'Notas adicionales…';
     ta.value = test.notes || '';
     ta.addEventListener('change', e => { test.notes = e.target.value; save(); });
     notesDiv.appendChild(ta);
@@ -1078,7 +1273,11 @@ function renderTest(sec, test) {
     linkInput.className = 'ev-input';
     linkInput.placeholder = 'https://drive.google.com/… o cualquier URL de evidencia';
     linkInput.value = test.link || '';
-    linkInput.addEventListener('change', e => { test.link = e.target.value.trim(); save(); });
+    linkInput.addEventListener('change', e => {
+      const v = e.target.value.trim();
+      if(v && !isSafeUrl(v)) { toast('El link debe comenzar con http:// o https://', 'fail-t'); e.target.value = test.link; return; }
+      test.link = v; save();
+    });
 
     const linkGo = document.createElement('a');
     linkGo.className = 'ev-link-btn';
@@ -1086,10 +1285,10 @@ function renderTest(sec, test) {
     linkGo.title = 'Abrir link en nueva pestaña';
     linkGo.target = '_blank';
     linkGo.rel = 'noopener noreferrer';
-    linkGo.href = test.link || '#';
+    linkGo.href = isSafeUrl(test.link) ? test.link : '#';
     linkGo.addEventListener('click', e => {
       const url = linkInput.value.trim();
-      if(!url || url === '#') { e.preventDefault(); toast('Primero ingresa un link válido'); return; }
+      if(!isSafeUrl(url)) { e.preventDefault(); toast('Primero ingresa un link válido (http/https)'); return; }
       linkGo.href = url;
     });
 
@@ -1119,17 +1318,21 @@ function renderTest(sec, test) {
     imgBtn.textContent = '+ Adjuntar imagen';
     imgBtn.style.cursor = 'pointer';
 
-    imgInput.addEventListener('change', () => {
+    imgInput.addEventListener('change', async () => {
       const files = Array.from(imgInput.files);
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          if(!test.images) test.images = [];
-          test.images.push(e.target.result);
-          save(); render();
-        };
-        reader.readAsDataURL(file);
-      });
+      if(!files.length) return;
+      toast('Procesando ' + files.length + ' imagen(es)…');
+      for(const file of files) {
+        try {
+          const dataUrl = await compressImage(file);
+          test.images.push(dataUrl);
+          if(!save()) { test.images.pop(); break; }
+        } catch {
+          toast('No se pudo leer la imagen ' + file.name, 'fail-t');
+        }
+      }
+      render();
+      toast('Espacio usado: ' + storageUsedMB().toFixed(1) + ' MB de ~5 MB');
     });
 
     imgRow.appendChild(imgLabel);
@@ -1156,6 +1359,7 @@ function renderTest(sec, test) {
         delBtn.title = 'Eliminar imagen';
         delBtn.addEventListener('click', e => {
           e.stopPropagation();
+          if(!confirm('¿Eliminar esta imagen de evidencia?')) return;
           test.images.splice(idx, 1);
           save(); render();
         });
@@ -1171,6 +1375,58 @@ function renderTest(sec, test) {
   }
 
   return frag;
+}
+
+// ══════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════
+let dragInfo = null;
+
+function moveTest(fromSid, testId, toSid, targetId, after) {
+  const from = state.sections.find(s => s.id === fromSid);
+  const to   = state.sections.find(s => s.id === toSid);
+  if(!from || !to) return;
+  const idx = from.tests.findIndex(t => t.id === testId);
+  if(idx < 0) return;
+  const [moved] = from.tests.splice(idx, 1);
+  let tIdx = to.tests.findIndex(t => t.id === targetId);
+  if(tIdx < 0) tIdx = to.tests.length; else if(after) tIdx++;
+  to.tests.splice(tIdx, 0, moved);
+  save(); render();
+  toast('Prueba movida');
+}
+
+function isSafeUrl(u) {
+  if(!u) return false;
+  try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; } catch { return false; }
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Reduce la imagen (máx. 1280 px, JPEG) para no llenar el almacenamiento
+function compressImage(file, maxSide = 1280, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1226,6 +1482,8 @@ function addSection() {
 }
 
 function markAll(status) {
+  const label = status === 'pass' ? 'PASS' : 'FAIL';
+  if(!confirm('¿Marcar TODAS las pruebas como ' + label + '? Esto reemplaza los estados actuales.')) return;
   state.sections.forEach(s => s.tests.forEach(t => t.status = status));
   save(); render();
   toast(status === 'pass' ? '✔ Todos marcados como PASS' : '✘ Todos marcados como FAIL', status === 'pass' ? 'pass-t' : 'fail-t');
@@ -1258,9 +1516,11 @@ function openReport() {
   const skip  = all.filter(t => t.status === 'skip').length;
   const warn  = all.filter(t => t.status === 'warn').length;
   const pend  = all.filter(t => t.status === 'none').length;
-  const pct   = total ? Math.round((pass/total)*100) : 0;
+  const executed = total - pend;
+  const execPct  = total ? Math.round((executed/total)*100) : 0;
+  const passRate = executed ? Math.round((pass/executed)*100) : 0;
   document.getElementById('rep-meta').textContent =
-    'Generado el ' + new Date().toLocaleString('es-CL') + ' — Cobertura: ' + pct + '%';
+    'Generado el ' + new Date().toLocaleString('es-CL') + ' — Ejecutadas: ' + execPct + '% · Aprobación: ' + passRate + '%';
   document.getElementById('rep-bignums').innerHTML = `
     <div class="rbn"><div class="rbn-n">${total}</div><div class="rbn-l">Total</div></div>
     <div class="rbn"><div class="rbn-n" style="color:var(--pass)">${pass}</div><div class="rbn-l">Pass</div></div>
@@ -1272,11 +1532,15 @@ function openReport() {
     const sf  = s.tests.filter(t=>t.status==='fail').length;
     const spct= s.tests.length ? Math.round((sp/s.tests.length)*100) : 0;
     return `<div class="rsl-row">
-      <div class="rsl-name">${s.name}</div>
+      <div class="rsl-name">${escapeHtml(s.name)}</div>
       <div class="rsl-bar-wrap"><div class="rsl-bar" style="width:${spct}%"></div></div>
       <div class="rsl-stats">✔ ${sp} / ✘ ${sf} / ${s.tests.length} total (${spct}%)</div>
     </div>`;
   }).join('');
+  const failed = state.sections.flatMap(s => s.tests.filter(t => t.status === 'fail').map(t => ({ s, t })));
+  document.getElementById('rep-fail-list').innerHTML = failed.length
+    ? failed.map(({s,t}) => `<div class="rsl-row"><div class="rsl-name">${escapeHtml(t.name)}</div><div class="rsl-stats">${escapeHtml(s.name)}${t.bugId ? ' · 🐞 ' + escapeHtml(t.bugId) : ''} · ${t.priority}</div></div>`).join('')
+    : '<div class="rsl-row"><div class="rsl-stats">Sin pruebas fallidas ✔</div></div>';
   document.getElementById('report-panel').classList.add('open');
 }
 
@@ -1293,17 +1557,71 @@ function exportJSON() {
       pass:  state.sections.flatMap(s=>s.tests).filter(t=>t.status==='pass').length,
       fail:  state.sections.flatMap(s=>s.tests).filter(t=>t.status==='fail').length,
     },
-    sections: state.sections.map(s => ({
-      ...s,
-      tests: s.tests.map(t => ({...t, images: t.images ? `[${(t.images||[]).length} imagen(es)]` : '0'}))
-    }))
+    app: 'QA Control Center',
+    version: 3,
+    sections: state.sections
   };
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'qa-suite-' + new Date().toISOString().slice(0,10) + '.json';
+  a.download = 'qa-respaldo-' + new Date().toISOString().slice(0,10) + '.json';
   a.click();
-  toast('JSON exportado ✔');
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Respaldo exportado (incluye imágenes) ✔');
+}
+
+function importJSON(input) {
+  const file = input.files[0];
+  input.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    let data;
+    try { data = JSON.parse(e.target.result); } catch { toast('El archivo no es un JSON válido', 'fail-t'); return; }
+    if(!data || !Array.isArray(data.sections)) { toast('El archivo no parece un respaldo de QA Control Center', 'fail-t'); return; }
+    if(!confirm('Importar "' + file.name + '" reemplazará todas las pruebas actuales. ¿Continuar?')) return;
+    const backup = JSON.stringify(state);
+    try {
+      state = { sections: data.sections.map(sec => ({
+        id: String(sec.id || ''), name: String(sec.name || 'Sección'), collapsed: !!sec.collapsed,
+        tests: (Array.isArray(sec.tests) ? sec.tests : []).map(t => { const c = {...t, id: String(t.id || '')}; normalizeTest(c); return c; })
+      })), filter: 'all', search: '' };
+      // reasigna IDs para evitar duplicados
+      nextSid = 1; nextTid = 1;
+      state.sections.forEach(sec => { sec.id = sid(); sec.tests.forEach(t => t.id = tid()); });
+      if(!save()) { state = JSON.parse(backup); syncIds(); render(); return; }
+      document.getElementById('search-in').value = '';
+      document.querySelectorAll('.filter-chip').forEach((c,i) => c.classList.toggle('active', i === 0));
+      render();
+      toast('Respaldo importado ✔', 'pass-t');
+    } catch {
+      state = JSON.parse(backup); syncIds(); render();
+      toast('No se pudo importar el archivo', 'fail-t');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const statusTxt = { none:'Sin ejecutar', pass:'Pass', fail:'Fail', skip:'Skip', warn:'Warning' };
+  const cols = ['Sección','ID','Prueba','Descripción','Prioridad','Etiquetas','Estado','Pasos','Resultado esperado','Resultado obtenido','Responsable','Bug / Ticket','Link evidencia','Imágenes','Notas'];
+  const esc = v => {
+    let x = String(v ?? '');
+    if(/^[=+\-@]/.test(x)) x = "'" + x;           // evita fórmulas al abrir en Excel
+    return '"' + x.replace(/"/g, '""') + '"';
+  };
+  const rows = [cols.map(esc).join(';')];
+  state.sections.forEach(s => s.tests.forEach(t => {
+    rows.push([s.name, t.id, t.name, t.desc, t.priority, t.tags.join(', '), statusTxt[t.status] || t.status,
+      t.steps, t.expected, t.actual, t.owner, t.bugId, t.link, t.images.length, t.notes].map(esc).join(';'));
+  }));
+  const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'qa-reporte-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Reporte para Excel exportado ✔');
 }
 
 function toast(msg, type) {
@@ -1317,6 +1635,8 @@ function toast(msg, type) {
 document.getElementById('report-panel').addEventListener('click', e => {
   if(e.target === document.getElementById('report-panel')) closeReport();
 });
+
+checkSession();
 </script>
 </body>
 </html>
